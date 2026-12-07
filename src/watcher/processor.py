@@ -284,6 +284,9 @@ async def process_audio_file(
     watcher_config = config.dropbox_watcher
     rclone_remote = watcher_config.rclone_remote
     rclone_base_path = watcher_config.rclone_base_path.rstrip("/")
+    # The output folder can live on a different remote than the watch folder, e.g. a
+    # write-only full-Dropbox remote while the watch folder uses the App-folder app.
+    output_remote = watcher_config.rclone_output_remote or rclone_remote
 
     def to_rclone_path(sdk_path: str) -> str:
         """Convert Dropbox SDK path to rclone full path."""
@@ -420,7 +423,7 @@ async def process_audio_file(
             output_folder = f"{output_folder}/{context.output_folder}"
         if output_folder:
             # Never write over an existing note of the same name.
-            taken = await rclone_lsf(f"{rclone_remote}:{output_folder}")
+            taken = await rclone_lsf(f"{output_remote}:{output_folder}")
             if taken is not None:
                 output_filename = unique_name(output_filename, set(taken))
 
@@ -454,7 +457,7 @@ async def process_audio_file(
             await update_status(f"📤 Uploading to Dropbox...\n<code>{escaped_path}</code>")
 
             # Upload markdown only (PDF is sent via Telegram)
-            md_dst = f"{rclone_remote}:{output_folder}/{output_filename}.md"
+            md_dst = f"{output_remote}:{output_folder}/{output_filename}.md"
             upload_succeeded = await rclone_copyto(md_path, md_dst)
             if not upload_succeeded:
                 logger.error(f"Failed to upload markdown to: {md_dst}")

@@ -149,6 +149,7 @@ With the `DROPBOX_*` variables set, the bot also watches a Dropbox folder. Drop 
 | `DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, `DROPBOX_REFRESH_TOKEN` | | Dropbox app credentials, used to detect changes (metadata access is enough) |
 | `DROPBOX_WATCH_FOLDER` | unset (off) | Folder to watch; empty string for the app folder root |
 | `DROPBOX_RCLONE_REMOTE`, `DROPBOX_RCLONE_BASE_PATH` | `dropbox`, empty | rclone remote that moves the files, and the path the watch folder has on it |
+| `DROPBOX_RCLONE_OUTPUT_REMOTE` | empty (same as `DROPBOX_RCLONE_REMOTE`) | rclone remote that writes to `DROPBOX_OUTPUT_FOLDER`, when the output folder needs a different remote than the watch folder |
 | `DROPBOX_OUTPUT_FOLDER` | | Folder on the rclone remote for the notes |
 | `DROPBOX_TELEGRAM_CHAT_ID` | | Chat that gets status messages and the PDF |
 | `DROPBOX_PROCESSED_SUBFOLDER`, `DROPBOX_FAILED_SUBFOLDER` | `_processed`, `_failed` | Where finished and failed audio moves |

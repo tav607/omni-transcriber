@@ -78,6 +78,7 @@ class DropboxWatcherConfig:
     poll_interval: int = 30  # Longpoll timeout retry interval in seconds
     rclone_remote: str = "dropbox"  # rclone remote name for Dropbox
     rclone_base_path: str = ""  # Base path for rclone (maps App folder to full Dropbox path)
+    rclone_output_remote: str = ""  # rclone remote for output_folder; "" = same as rclone_remote
     max_file_size_mb: int = 500  # Maximum file size in MB (0 = no limit)
 
     @property
@@ -311,6 +312,7 @@ def load_config() -> AppConfig:
         poll_interval=dropbox_poll_interval,
         rclone_remote=os.getenv("DROPBOX_RCLONE_REMOTE", "dropbox"),
         rclone_base_path=os.getenv("DROPBOX_RCLONE_BASE_PATH", ""),
+        rclone_output_remote=os.getenv("DROPBOX_RCLONE_OUTPUT_REMOTE", ""),
         max_file_size_mb=dropbox_max_file_size,
     )
 

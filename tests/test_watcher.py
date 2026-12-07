@@ -14,7 +14,7 @@ from src.config import DropboxWatcherConfig
 from src.watcher import dropbox_watcher
 from src.watcher.context_loader import ContextConfig, ContextError
 from src.watcher.dropbox_watcher import DropboxWatcher
-from src.watcher.processor import is_audio_file, note_front_matter, unique_name
+from src.watcher.processor import is_audio_file, note_front_matter, rclone_path, unique_name
 
 
 def meta(path: str) -> FileMetadata:
@@ -126,6 +126,15 @@ class ContextProblemTests(WatcherCase):
         self.assertEqual(self.watcher.blocked, {})
 
 
+class RclonePathTests(unittest.TestCase):
+    def test_base_path_keeps_the_absolute_form(self):
+        self.assertEqual(rclone_path("dropbox", "/Apps/omni/", "/a/b.m4a"), "dropbox:/Apps/omni/a/b.m4a")
+
+    def test_without_base_path_the_leading_slash_goes(self):
+        self.assertEqual(rclone_path("omni", "", "/a/b.m4a"), "omni:a/b.m4a")
+        self.assertEqual(rclone_path("omni", "", "/b.m4a"), "omni:b.m4a")
+
+
 class ReadFileTests(unittest.IsolatedAsyncioTestCase):
     def watcher(self, get_metadata) -> DropboxWatcher:
         dbx = mock.Mock()
@@ -154,6 +163,25 @@ class ReadFileTests(unittest.IsolatedAsyncioTestCase):
             text = await self.watcher(lambda path: object())._read_file("/a/CONTEXT.md")
         self.assertEqual(text, "---\nmode: generic\n---\n")
         self.assertEqual(seen, ["dropbox:/Apps/omni/a/CONTEXT.md"])
+
+    async def test_without_base_path_the_rclone_path_is_relative(self):
+        # App-folder remote: rclone rejects any path with a leading slash.
+        seen = []
+
+        async def cat(path):
+            seen.append(path)
+            return "x"
+
+        dbx = mock.Mock()
+        dbx.files_get_metadata = lambda path: object()
+        with mock.patch.object(dropbox_watcher.dropbox, "Dropbox", lambda **kw: dbx):
+            watcher = DropboxWatcher(DropboxWatcherConfig(
+                app_key="k", app_secret="s", refresh_token="t", watch_folder="",
+                rclone_remote="omni"), FakeBot())
+        with mock.patch.object(dropbox_watcher, "rclone_cat", cat):
+            await watcher._read_file("/CONTEXT.md")
+            await watcher._read_file("/a/CONTEXT.md")
+        self.assertEqual(seen, ["omni:CONTEXT.md", "omni:a/CONTEXT.md"])
 
     async def test_file_that_exists_but_cannot_be_fetched_is_an_error(self):
         async def cat(path):

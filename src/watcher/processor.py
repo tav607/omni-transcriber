@@ -101,6 +101,20 @@ def sanitize_filename(filename: str, max_length: int = 50) -> str:
     return name + ext
 
 
+def rclone_path(remote: str, base_path: str, sdk_path: str) -> str:
+    """rclone path for a Dropbox SDK path (which always starts with "/").
+
+    With a base path the result is absolute inside a full-Dropbox remote. With
+    none, the remote's own root is the watch root (an App-folder app) and the
+    leading slash has to go: rclone answers "path root is not supported for
+    sandbox app" to any path that starts with one.
+    """
+    base = base_path.rstrip("/")
+    if base:
+        return f"{remote}:{base}{sdk_path}"
+    return f"{remote}:{sdk_path.lstrip('/')}"
+
+
 async def rclone_copy(src: str, dst: str) -> bool:
     """
     Copy a file using rclone.
@@ -290,9 +304,7 @@ async def process_audio_file(
 
     def to_rclone_path(sdk_path: str) -> str:
         """Convert Dropbox SDK path to rclone full path."""
-        if rclone_base_path:
-            return f"{rclone_remote}:{rclone_base_path}{sdk_path}"
-        return f"{rclone_remote}:{sdk_path}"
+        return rclone_path(rclone_remote, rclone_base_path, sdk_path)
 
     # Validate path for safety
     if not validate_dropbox_path(dropbox_path):

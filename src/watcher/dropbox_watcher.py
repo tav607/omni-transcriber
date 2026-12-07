@@ -19,7 +19,7 @@ from aiogram.enums import ParseMode
 
 from ..config import config, DropboxWatcherConfig
 from .context_loader import CONTEXT_FILENAME, ContextError, load_context
-from .processor import process_audio_file, is_audio_file, rclone_cat
+from .processor import process_audio_file, is_audio_file, rclone_cat, rclone_path
 
 logger = logging.getLogger(__name__)
 
@@ -152,7 +152,6 @@ class DropboxWatcher:
         other file the watcher touches.
         """
         loop = asyncio.get_running_loop()
-        base = self.config.rclone_base_path.rstrip("/")
         last_error = "unknown error"
         for attempt in range(1, CONTEXT_READ_ATTEMPTS + 1):
             try:
@@ -165,7 +164,8 @@ class DropboxWatcher:
             except Exception as error:  # network trouble
                 last_error = str(error)
             else:
-                content = await rclone_cat(f"{self.config.rclone_remote}:{base}{path}")
+                content = await rclone_cat(rclone_path(
+                    self.config.rclone_remote, self.config.rclone_base_path, path))
                 if content is not None:
                     return content
                 last_error = "rclone could not download it"
